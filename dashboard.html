@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard - Transferências</title>
+
+<style>
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; display: flex; height: 100vh; background: #f4f6f8; }
+
+.sidebar {
+  width: 260px;
+  background: #1b5e20;
+  color: #fff;
+  padding-top: 20px;
+}
+
+.user-info {
+  padding: 15px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.2);
+  margin-bottom: 20px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 15px 20px;
+  background: none;
+  border: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-btn.active, .menu-btn:hover {
+  background: #2e7d32;
+}
+
+.content { flex: 1; padding: 30px; }
+
+.card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 6px;
+  box-shadow: 0 0 8px rgba(0,0,0,0.1);
+}
+
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+th { background: #e8f5e9; }
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+  <div class="user-info">
+    <strong id="nomeUsuario"></strong>
+    <span id="cargoUsuario"></span><br>
+    <small id="alocacaoUsuario"></small>
+  </div>
+
+  <button class="menu-btn active" onclick="showSection('solicitar', this)">Solicitar Transferência</button>
+  <button class="menu-btn" onclick="showSection('analisar', this)">Analisar Transferência</button>
+  <button class="menu-btn" onclick="showSection('movimentar', this)">Movimentar Transferência</button>
+  <button class="menu-btn" onclick="showSection('separar', this)">Separar Transferência</button>
+  <button class="menu-btn" onclick="showSection('entregar', this)">Entregar Transferência</button>
+</div>
+
+<div class="content">
+
+<div id="solicitar" class="card section">
+  <h2>Nova Transferência</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Selecionar</th>
+        <th>SKU</th>
+        <th>Produto</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><input type="checkbox" onchange="toggleProduto(this,'001','Produto A')"></td>
+        <td>001</td><td>Produto A</td>
+      </tr>
+      <tr>
+        <td><input type="checkbox" onchange="toggleProduto(this,'002','Produto B')"></td>
+        <td>002</td><td>Produto B</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin-top:20px;">Quantidade Desejada</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>SKU</th><th>Produto</th><th>Quantidade</th>
+      </tr>
+    </thead>
+    <tbody id="listaSelecionados"></tbody>
+  </table>
+
+  <div style="margin-top:20px;">
+    <label>Motivo:</label><br>
+    <select id="motivo">
+      <option value="">Selecione</option>
+      <option>Solicitação PDV</option>
+      <option>Remanejo por baixo giro</option>
+      <option>Vencimento próximo</option>
+      <option>Venda garantida</option>
+    </select>
+  </div>
+
+  <button style="margin-top:20px;" onclick="enviarTransferencia()">Enviar Solicitação</button>
+</div>
+
+<div id="analisar" class="card section" style="display:none">Em desenvolvimento</div>
+<div id="movimentar" class="card section" style="display:none">Em desenvolvimento</div>
+<div id="separar" class="card section" style="display:none">Em desenvolvimento</div>
+<div id="entregar" class="card section" style="display:none">Em desenvolvimento</div>
+
+</div>
+
+<script>
+if (!sessionStorage.getItem("nome")) location.href = "login.html";
+
+nomeUsuario.innerText = sessionStorage.getItem("nome");
+cargoUsuario.innerText = sessionStorage.getItem("cargo");
+alocacaoUsuario.innerText = sessionStorage.getItem("alocacao");
+
+function showSection(id, btn) {
+  document.querySelectorAll(".section").forEach(s => s.style.display="none");
+  document.querySelectorAll(".menu-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(id).style.display="block";
+  btn.classList.add("active");
+}
+
+function toggleProduto(cb, sku, nome) {
+  const tbody = document.getElementById("listaSelecionados");
+
+  if (cb.checked) {
+    const tr = document.createElement("tr");
+    tr.dataset.sku = sku;
+    tr.innerHTML = `
+      <td>${sku}</td>
+      <td>${nome}</td>
+      <td><input type="number" min="1" value="1"></td>`;
+    tbody.appendChild(tr);
+  } else {
+    [...tbody.children].forEach(r => {
+      if (r.dataset.sku === sku) r.remove();
+    });
+  }
+}
+
+function enviarTransferencia() {
+  const rows = document.querySelectorAll("#listaSelecionados tr");
+  const motivo = document.getElementById("motivo").value;
+  const solicitante = sessionStorage.getItem("nome");
+
+  rows.forEach(r => {
+    fetch("SUA_URL_DO_APPS_SCRIPT", {
+      method: "POST",
+      headers: {"Content-Type":"application/x-www-form-urlencoded"},
+      body: `acao=registrarTransferencia&solicitante=${encodeURIComponent(solicitante)}&sku=${r.dataset.sku}&quantidade=${r.children[2].children[0].value}&motivo=${encodeURIComponent(motivo)}`
+    });
+  });
+
+  alert("Transferência enviada!");
+}
+</script>
+
+</body>
+</html>
